@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>JM Cakes - Controle de Pedidos</title>
+<style>
+  :root {
+    --bg: #fdfaf6;
+    --card: #ffffff;
+    --text: #2c1e16;
+    --muted: #7a6a5e;
+    --primary: #145a32;
+    --accent: #b86b35;
+    --border: #e6dfd5;
+    --danger: #b03a2e;
+    --danger-bg: #fadbd8;
+    --success: #1e8449;
+    --shadow: 0 4px 14px rgba(44, 30, 22, 0.06);
+  }
+  body.dark {
+    --bg: #181412;
+    --card: #241e1b;
+    --text: #f4efe6;
+    --muted: #a6998c;
+    --primary: #27ae60;
+    --accent: #d98850;
+    --border: #38302b;
+    --danger: #e74c3c;
+    --danger-bg: #3b1c19;
+    --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px; background: var(--bg); position: sticky; top: 0; z-index: 20;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand h1 { margin: 0; font-family: Georgia, serif; font-size: 24px; letter-spacing: -0.5px; }
+  .brand span { display: block; font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 18px; display: flex;
+    align-items: center; justify-content: center; cursor: pointer; position: relative;
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #2ecc71;
+    position: absolute; top: 6px; right: 6px; border: 1.5px solid var(--card);
+  }
+  .status-dot.offline { background: #e67e22; }
+  main { padding: 16px; max-width: 600px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+  h2 { font-family: Georgia, serif; font-size: 26px; margin: 0 0 4px 0; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .filters-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  select, input, textarea {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 15px; outline: none;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+  .stat-val.green { color: var(--success); }
+  .btn {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    background: var(--primary); color: #fff; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); }
+  .btn-sm { padding: 9px 13px; font-size: 13px; border-radius: 10px; width: auto; }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .order-item { border-left: 4px solid var(--accent); }
+  .order-item.entregue { border-left-color: var(--success); opacity: 0.85; }
+  .order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-open { background: #fef5e7; color: #b86b35; }
+  .badge-done { background: #eafaf1; color: #1e8449; }
+  .flavor-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .flavor-row:last-child { border-bottom: none; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px 10px; z-index: 30;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 2px;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn span.ico { font-size: 20px; pointer-events: none; }
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 100; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--card); border-radius: 20px; padding: 20px; width: 100%;
+    max-width: 420px; box-shadow: 0 12px 32px rgba(0,0,0,0.3); position: relative;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header h3 { margin: 0; font-size: 19px; }
+  .close-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 16px; cursor: pointer;
+  }
+  .status-banner {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+  #lockScreen {
+    display: none; position: fixed; inset: 0; background: var(--bg); z-index: 999;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #lockScreen.active { display: flex; }
+  .toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+    background: #2c1e16; color: #fff; padding: 10px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; z-index: 2000; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  .chat-box { height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding-right: 4px; }
+  .msg { padding: 10px 14px; border-radius: 14px; font-size: 14px; max-width: 85%; line-height: 1.4; }
+  .msg.bot { background: var(--bg); border: 1px solid var(--border); align-self: flex-start; }
+  .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div id="lockScreen">
+  <div class="modal-box" style="text-align:center;">
+    <div style="font-size:36px; margin-bottom:6px;">🍰</div>
+    <h3 style="margin:0 0 4px;">JM Cakes</h3>
+    <p class="subtitle">Acesso protegido. Digite seu usuário e senha.</p>
+    <div class="form-group" style="text-align:left;">
+      <label>Usuário</label>
+      <input type="text" id="loginUser" placeholder="Seu usuário">
+    </div>
+    <div class="form-group" style="text-align:left;">
+      <label>Senha</label>
+      <input type="password" id="loginPass" placeholder="Sua senha">
+    </div>
+    <button type="button" class="btn" id="btnEntrarLogin">Entrar</button>
+    <p id="loginErro" style="color:var(--danger); font-size:13px; margin:10px 0 0; display:none;">Usuário ou senha incorretos.</p>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <h1>JM Cakes</h1>
+    <span>CONTROLE DE PEDIDOS</span>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="icon-btn" id="btnOpenNuvem" title="Nuvem">
+      ☁️<span id="dotNuvem" class="status-dot"></span>
+    </button>
+    <button type="button" class="icon-btn" id="btnOpenSenha" title="Usuário e Senha">
+      🍰
+    </button>
+    <button type="button" class="icon-btn" id="btnToggleTema" title="Tema">
+      🌙
+    </button>
+  </div>
+</header>
+
+<main>
+  <section id="sec-painel" class="section active">
+    <h2>Painel</h2>
+    <div class="subtitle" id="dataHoje"></div>
+
+    <div class="filters-row">
+      <select id="filtroMes">
+        <option value="todos">Todos os Meses</option>
+        <option value="2026-12" selected>Dezembro 2026</option>
+        <option value="2027-01">Janeiro 2027</option>
+        <option value="2027-02">Fevereiro 2027</option>
+      </select>
+      <select id="filtroPeriodo">
+        <option value="mes">Mês Inteiro</option>
+        <option value="hoje">Somente Hoje</option>
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="stat-label">Pedidos em Aberto</div>
+        <div class="stat-val" id="statAbertos">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Entregas de Hoje</div>
+        <div class="stat-val" id="statHoje">0</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="stat-label">Faturamento Total</div>
+        <div class="stat-val green" id="statFaturamento">R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Concluídos</div>
+        <div class="stat-val" id="statConcluidos">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label" style="margin-bottom:8px;">Próximas Entregas</div>
+      <div id="listaProximas" style="font-size:14px; color:var(--muted);">Nenhum pedido em aberto.</div>
+    </div>
+  </section>
+
+  <section id="sec-novo" class="section">
+    <h2>Novo Pedido</h2>
+    <div class="subtitle">Cadastre uma encomenda rapidamente</div>
+    <div class="card">
+      <div class="form-group">
+        <label>Nome do Cliente *</label>
+        <input type="text" id="pedCliente" placeholder="Ex: Maria Silva">
+      </div>
+      <div class="form-group">
+        <label>Telefone / WhatsApp</label>
+        <input type="tel" id="pedTelefone" placeholder="(11) 99999-9999">
+      </div>
+      <div class="form-group">
+        <label>Sabor do Bolo *</label>
+        <select id="pedSabor"></select>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Peso (kg)</label>
+          <input type="number" id="pedPeso" value="1" step="0.5" min="0.5">
+        </div>
+        <div class="form-group">
+          <label>Valor Total (R$)</label>
+          <input type="number" id="pedValor" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Data de Entrega *</label>
+          <input type="date" id="pedData">
+        </div>
+        <div class="form-group">
+          <label>Horário</label>
+          <input type="time" id="pedHora" value="15:00">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Observações / Decoração</label>
+        <textarea id="pedObs" rows="2" placeholder="Topo de bolo, escrito parabéns..."></textarea>
+      </div>
+      <button type="button" class="btn" id="btnSalvarPedido">Salvar Pedido</button>
+    </div>
+  </section>
+
+  <section id="sec-pedidos" class="section">
+    <h2>Pedidos</h2>
+    <div class="subtitle">Acompanhe e finalize as encomendas</div>
+    <div class="form-group">
+      <input type="text" id="buscaPedido" placeholder="Buscar por cliente ou sabor...">
+    </div>
+    <div id="listaPedidos"></div>
+  </section>
+
+  <section id="sec-ia" class="section">
+    <h2>IA Márcia</h2>
+    <div class="subtitle">Assistente inteligente da JM Cakes</div>
+    <div class="card">
+      <div class="chat-box" id="chatBox">
+        <div class="msg bot">Olá! Sou a Márcia, assistente da JM Cakes. Pergunte sobre faturamento, pedidos em aberto ou peça uma mensagem de WhatsApp para cliente!</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="chatInput" placeholder="Pergunte algo à Márcia...">
+        <button type="button" class="btn btn-sm" id="btnEnviarIA">Enviar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-valores" class="section">
+    <h2>Valores</h2>
+    <div class="subtitle">Tabela de preços por kg (11 sabores)</div>
+
+    <div class="card">
+      <div class="stat-label" style="margin-bottom:10px;">Adicionar ou Editar Sabor</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="text" id="novoSaborNome" placeholder="Nome do sabor">
+        <input type="number" id="novoSaborPreco" step="0.01" placeholder="Preço/kg (R$)">
+      </div>
+      <button type="button" class="btn btn-sm" style="width:100%;" id="btnSalvarSabor">Salvar Sabor</button>
+    </div>
+
+    <div class="card" id="listaSabores"></div>
+  </section>
+</main>
+
+<div id="modalNuvem" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>☁️ Sincronização Nuvem</h3>
+      <button type="button" class="close-btn" id="btnCloseNuvem">✕</button>
+    </div>
+    <div class="status-banner" id="statusNuvemTexto">
+      Status: Conectado automaticamente na loja <strong>jmcakes</strong> (sincronia a cada 10s).
+    </div>
+    <div class="form-group">
+      <label>Código da Loja</label>
+      <input type="text" id="inputLoja" value="jmcakes">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnSyncAgora">Sincronizar Agora</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalSenha" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>👤 Usuário &amp; Senha</h3>
+      <button type="button" class="close-btn" id="btnCloseSenha">✕</button>
+    </div>
+    <div class="status-banner" id="statusSenhaBanner">
+      Status: <strong>Acesso livre.</strong> Cadastre usuário e senha se quiser bloquear a entrada.
+    </div>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="cfgUser" placeholder="Ex: JmCakes">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="cfgPass" placeholder="Digite a senha">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" style="flex:2;" id="btnSalvarSenha">Salvar Senha</button>
+      <button type="button" class="btn btn-danger" style="flex:1;" id="btnRemoverSenha">Remover</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button type="button" class="nav-btn active" data-tab="painel"><span class="ico">🏠</span>Painel</button>
+  <button type="button" class="nav-btn" data-tab="novo"><span class="ico">➕</span>Novo</button>
+  <button type="button" class="nav-btn" data-tab="pedidos"><span class="ico">📋</span>Pedidos</button>
+  <button type="button" class="nav-btn" data-tab="ia"><span class="ico">✨</span>IA Márcia</button>
+  <button type="button" class="nav-btn" data-tab="valores"><span class="ico">🎂</span>Valores</button>
+</nav>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  var memStore = {};
+  function getStorage(key) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v !== null ? v : (memStore[key] || null);
+    } catch (e) {
+      return memStore[key] || null;
+    }
+  }
+  function setStorage(key, val) {
+    memStore[key] = val;
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+  }
+  function delStorage(key) {
+    delete memStore[key];
+    try { window.localStorage.removeItem(key); } catch (e) {}
+  }
+
+  var SABORES_PADRAO = [
+    { nome: "Bem casado", preco: 80.00 },
+    { nome: "Abacaxi", preco: 80.00 },
+    { nome: "Maracujá", preco: 80.00 },
+    { nome: "Leite ninho", preco: 80.00 },
+    { nome: "Prestígio", preco: 80.00 },
+    { nome: "Brigadeiro", preco: 80.00 },
+    { nome: "Brigaaninho", preco: 85.00 },
+    { nome: "Brigajá", preco: 85.00 },
+    { nome: "Morango c/ leite ninho", preco: 90.00 },
+    { nome: "Brigadeiro c/ doce de leite", preco: 90.00 },
+    { nome: "Brigadeiro com Creme de Cereja", preco: 95.00 }
+  ];
+
+  var appState = {
+    loja: "jmcakes",
+    sabores: JSON.parse(JSON.stringify(SABORES_PADRAO)),
+    pedidos: [],
+    auth: null,
+    updatedAt: 0
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { t.style.display = "none"; }, 2600);
+  }
+
+  function carregarLocal() {
+    var raw = getStorage("jmcakes_state_v16");
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          appState.loja = parsed.loja || "jmcakes";
+          if (Array.isArray(parsed.sabores) && parsed.sabores.length > 0) {
+            appState.sabores = parsed.sabores;
+          }
+          if (Array.isArray(parsed.pedidos)) {
+            appState.pedidos = parsed.pedidos;
+          }
+          appState.auth = parsed.auth || null;
+          appState.updatedAt = parsed.updatedAt || 0;
+        }
+      } catch (e) {}
+    }
+    var authRaw = getStorage("jmcakes_auth_v16");
+    if (authRaw) {
+      try { appState.auth = JSON.parse(authRaw); } catch (e) {}
+    }
+  }
+
+  function salvarLocal() {
+    appState.updatedAt = Date.now();
+    setStorage("jmcakes_state_v16", JSON.stringify(appState));
+  }
+
+  var CLOUD_URL = "https://kvdb.io/A9xJmCakes2026SyncKey/";
+  function enviarParaNuvem() {
+    var loja = appState.loja || "jmcakes";
+    try {
+      fetch(CLOUD_URL + loja, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appState)
+      }).catch(function(){});
+    } catch (e) {}
+  }
+
+  function sincronizarAgora(manual) {
+    var lojaInp = document.getElementById("inputLoja").value || "jmcakes";
+    var loja = lojaInp.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "jmcakes";
+    appState.loja = loja;
+    var dot = document.getElementById("dotNuvem");
+    try {
+      fetch(CLOUD_URL + loja, { method: "GET", cache: "no-store" })
+        .then(function(res) {
+          if (res.ok) {
+            return res.json().then(function(remote) {
+              if (remote && remote.updatedAt && remote.updatedAt > appState.updatedAt) {
+                appState.sabores = remote.sabores || appState.sabores;
+                appState.pedidos = remote.pedidos || appState.pedidos;
+                if (remote.auth !== undefined) appState.auth = remote.auth;
+                appState.updatedAt = remote.updatedAt;
+                setStorage("jmcakes_state_v16", JSON.stringify(appState));
+                if (appState.auth) setStorage("jmcakes_auth_v16", JSON.stringify(appState.auth));
+                renderizarTudo();
+                atualizarBannerSenha();
+              } else if (appState.updatedAt > ((remote && remote.updatedAt) || 0)) {
+                enviarParaNuvem();
+              }
+              dot.classList.remove("offline");
+              if (manual) toast("Nuvem sincronizada!");
+            });
+          } else if (res.status === 404) {
+            enviarParaNuvem();
+            dot.classList.remove("offline");
+            if (manual) toast("Loja criada na nuvem!");
+          } else {
+            dot.classList.add("offline");
+            if (manual) toast("Modo offline (suba no GitHub Pages para nuvem).");
+          }
+        })
+        .catch(function() {
+          dot.classList.add("offline");
+          if (manual) toast("Sem rede externa neste modo local.");
+        });
+    } catch (e) {
+      dot.classList.add("offline");
+    }
+  }
+
+  function atualizarBannerSenha() {
+    var banner = document.getElementById("statusSenhaBanner");
+    var uInp = document.getElementById("cfgUser");
+    var pInp = document.getElementById("cfgPass");
+    if (appState.auth && appState.auth.user && appState.auth.pass) {
+      banner.innerHTML = 'Status: <strong style="color:var(--success);">Bloqueio ativo</strong> para <strong>' + appState.auth.user + '</strong>.';
+      uInp.value = appState.auth.user;
+      pInp.value = appState.auth.pass;
+    } else {
+      banner.innerHTML = 'Status: <strong>Acesso livre.</strong> Cadastre usuário e senha se quiser bloquear a entrada.';
+    }
+  }
+
+  function mudarAba(nome) {
+    var secs = document.querySelectorAll(".section");
+    for (var i = 0; i < secs.length; i++) secs[i].classList.remove("active");
+    var alvo = document.getElementById("sec-" + nome);
+    if (alvo) alvo.classList.add("active");
+
+    var btns = document.querySelectorAll(".nav-btn");
+    for (var j = 0; j < btns.length; j++) {
+      if (btns[j].getAttribute("data-tab") === nome) btns[j].classList.add("active");
+      else btns[j].classList.remove("active");
+    }
+  }
+
+  function atualizarPrecoAutomatico() {
+    var saborNome = document.getElementById("pedSabor").value;
+    var peso = parseFloat(document.getElementById("pedPeso").value) || 0;
+    for (var i = 0; i < appState.sabores.length; i++) {
+      if (appState.sabores[i].nome === saborNome && peso > 0) {
+        document.getElementById("pedValor").value = (appState.sabores[i].preco * peso).toFixed(2);
+        break;
+      }
+    }
+  }
+
+  function renderizarSabores() {
+    var sel = document.getElementById("pedSabor");
+    var lista = document.getElementById("listaSabores");
+    sel.innerHTML = "";
+    lista.innerHTML = "";
+
+    appState.sabores.forEach(function(s, idx) {
+      var opt = document.createElement("option");
+      opt.value = s.nome;
+      opt.textContent = s.nome + " — R$ " + Number(s.preco).toFixed(2).replace(".", ",") + "/kg";
+      sel.appendChild(opt);
+
+      var row = document.createElement("div");
+      row.className = "flavor-row";
+
+      var info = document.createElement("div");
+      info.innerHTML = '<div style="font-weight:700; font-size:15px;">' + s.nome + '</div>' +
+        '<div style="color:var(--success); font-weight:700; font-size:13px;">R$ ' + Number(s.preco).toFixed(2).replace(".", ",") + ' / kg</div>';
+
+      var btnEd = document.createElement("button");
+      btnEd.type = "button";
+      btnEd.className = "btn btn-outline btn-sm";
+      btnEd.textContent = "Editar";
+      btnEd.addEventListener("click", function() {
+        document.getElementById("novoSaborNome").value = s.nome;
+        document.getElementById("novoSaborPreco").value = s.preco;
+        document.getElementById("novoSaborPreco").focus();
+        toast("Editando: " + s.nome);
+      });
+
+      row.appendChild(info);
+      row.appendChild(btnEd);
+      lista.appendChild(row);
+    });
+    atualizarPrecoAutomatico();
+  }
+
+  function renderizarPedidos() {
+    var busca = (document.getElementById("buscaPedido").value || "").toLowerCase();
+    var cont = document.getElementById("listaPedidos");
+    cont.innerHTML = "";
+
+    var filtrados = appState.pedidos.filter(function(p) {
+      return p.cliente.toLowerCase().indexOf(busca) !== -1 || p.sabor.toLowerCase().indexOf(busca) !== -1;
+    });
+
+    if (filtrados.length === 0) {
+      cont.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</div>';
+      return;
+    }
+
+    filtrados.forEach(function(p) {
+      var card = document.createElement("div");
+      card.className = "card order-item" + (p.status === "entregue" ? " entregue" : "");
+      card.innerHTML =
+        '<div class="order-top">' +
+          '<div>' +
+            '<strong style="font-size:16px;">' + p.cliente + '</strong>' +
+            '<div style="font-size:13px; color:var(--muted); margin-top:2px;">🎂 ' + p.sabor + ' (' + p.peso + 'kg)</div>' +
+            '<div style="font-size:13px; color:var(--muted);">📅 ' + p.data.split("-").reverse().join("/") + ' às ' + p.hora + '</div>' +
+            (p.obs ? '<div style="font-size:12px; color:var(--accent); margin-top:4px;">📝 ' + p.obs + '</div>' : '') +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<span class="badge ' + (p.status === "entregue" ? "badge-done" : "badge-open") + '">' +
+              (p.status === "entregue" ? "Entregue" : "Em aberto") +
+            '</span>' +
+            '<div style="font-weight:800; color:var(--success); margin-top:6px;">R$ ' + Number(p.valor).toFixed(2).replace(".", ",") + '</div>' +
+          '</div>' +
+        '</div>';
+
+      var actions = document.createElement("div");
+      actions.style.cssText = "display:flex; gap:8px; margin-top:12px;";
+
+      var btnStatus = document.createElement("button");
+      btnStatus.type = "button";
+      btnStatus.className = "btn btn-sm";
+      btnStatus.style.flex = "1";
+      btnStatus.textContent = p.status === "entregue" ? "Reabrir" : "Concluir Entrega";
+      btnStatus.addEventListener("click", function() {
+        p.status = p.status === "aberto" ? "entregue" : "aberto";
+        salvarLocal();
+        enviarParaNuvem();
+        renderizarTudo();
+        toast(p.status === "entregue" ? "Pedido entregue!" : "Pedido reaberto.");
+      });
+
+      var btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn btn-danger btn-sm";
+      btnDel.textContent = "Excluir";
+      btnDel.addEventListener("click", function() {
+        appState.pedidos = appState.pedidos.filter(function(x) { return x.id !== p.id; });
+        salvarLocal();
+        enviarParaNuvem();
+        renderizarTudo();
+        toast("Pedido removido.");
+      });
+
+      actions.appendChild(btnStatus);
+      actions.appendChild(btnDel);
+      card.appendChild(actions);
+      cont.appendChild(card);
+    });
+  }
+
+  function renderizarPainel() {
+    var mes = document.getElementById("filtroMes").value;
+    var periodo = document.getElementById("filtroPeriodo").value;
+    var hojeISO = new Date().toISOString().slice(0, 10);
+
+    var filtrados = appState.pedidos.filter(function(p) {
+      if (periodo === "hoje") return p.data === hojeISO;
+      if (mes !== "todos") return p.data.indexOf(mes) === 0;
+      return true;
+    });
+
+    var abertos = filtrados.filter(function(p) { return p.status === "aberto"; });
+    var concluidos = filtrados.filter(function(p) { return p.status === "entregue"; });
+    var entregasHoje = appState.pedidos.filter(function(p) { return p.data === hojeISO && p.status === "aberto"; });
+    var fat = filtrados.reduce(function(acc, p) { return acc + (Number(p.valor) || 0); }, 0);
+
+    document.getElementById("statAbertos").textContent = abertos.length;
+    document.getElementById("statHoje").textContent = entregasHoje.length;
+    document.getElementById("statConcluidos").textContent = concluidos.length;
+    document.getElementById("statFaturamento").textContent = "R$ " + fat.toFixed(2).replace(".", ",");
+
+    var prox = document.getElementById("listaProximas");
+    if (abertos.length === 0) {
+      prox.textContent = "Nenhum pedido em aberto neste período.";
+    } else {
+      prox.innerHTML = abertos.slice(0, 4).map(function(p) {
+        return '<div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;">' +
+          '<span><strong>' + p.cliente + '</strong> — ' + p.sabor + '</span>' +
+          '<span>' + p.data.split("-").reverse().join("/") + '</span>' +
+        '</div>';
+      }).join("");
+    }
+  }
+
+  function renderizarTudo() {
+    renderizarSabores();
+    renderizarPedidos();
+    renderizarPainel();
+  }
+
+  // Event Listeners limpos e diretos
+  var navBtns = document.querySelectorAll(".nav-btn");
+  for (var i = 0; i < navBtns.length; i++) {
+    (function(btn) {
+      btn.addEventListener("click", function() {
+        mudarAba(btn.getAttribute("data-tab"));
+      });
+    })(navBtns[i]);
+  }
+
+  document.getElementById("btnOpenNuvem").addEventListener("click", function() {
+    document.getElementById("modalNuvem").classList.add("open");
+  });
+  document.getElementById("btnCloseNuvem").addEventListener("click", function() {
+    document.getElementById("modalNuvem").classList.remove("open");
+  });
+  document.getElementById("btnSyncAgora").addEventListener("click", function() {
+    sincronizarAgora(true);
+  });
+
+  document.getElementById("btnOpenSenha").addEventListener("click", function() {
+    atualizarBannerSenha();
+    document.getElementById("modalSenha").classList.add("open");
+  });
+  document.getElementById("btnCloseSenha").addEventListener("click", function() {
+    document.getElementById("modalSenha").classList.remove("open");
+  });
+  document.getElementById("btnSalvarSenha").addEventListener("click", function() {
+    var user = (document.getElementById("cfgUser").value || "").trim();
+    var pass = (document.getElementById("cfgPass").value || "").trim();
+    if (!user || !pass) {
+      toast("Preencha o usuário e a senha!");
+      return;
+    }
+    appState.auth = { user: user, pass: pass };
+    setStorage("jmcakes_auth_v16", JSON.stringify(appState.auth));
+    salvarLocal();
+    enviarParaNuvem();
+    atualizarBannerSenha();
+    toast("Usuário e senha salvos!");
+    setTimeout(function() {
+      document.getElementById("modalSenha").classList.remove("open");
+    }, 350);
+  });
+  document.getElementById("btnRemoverSenha").addEventListener("click", function() {
+    appState.auth = null;
+    delStorage("jmcakes_auth_v16");
+    document.getElementById("cfgUser").value = "";
+    document.getElementById("cfgPass").value = "";
+    salvarLocal();
+    enviarParaNuvem();
+    atualizarBannerSenha();
+    toast("Senha removida! Acesso livre.");
+  });
+
+  document.getElementById("btnEntrarLogin").addEventListener("click", function() {
+    var u = (document.getElementById("loginUser").value || "").trim();
+    var p = (document.getElementById("loginPass").value || "").trim();
+    if (appState.auth && u.toLowerCase() === appState.auth.user.toLowerCase() && p === appState.auth.pass) {
+      try { sessionStorage.setItem("jmcakes_unlocked", "1"); } catch (e) {}
+      document.getElementById("lockScreen").classList.remove("active");
+      document.getElementById("loginErro").style.display = "none";
+      toast("Bem-vindo(a), " + appState.auth.user + "!");
+    } else {
+      document.getElementById("loginErro").style.display = "block";
+    }
+  });
+
+  document.getElementById("btnToggleTema").addEventListener("click", function() {
+    document.body.classList.toggle("dark");
+  });
+
+  document.getElementById("filtroMes").addEventListener("change", renderizarTudo);
+  document.getElementById("filtroPeriodo").addEventListener("change", renderizarTudo);
+  document.getElementById("pedSabor").addEventListener("change", atualizarPrecoAutomatico);
+  document.getElementById("pedPeso").addEventListener("input", atualizarPrecoAutomatico);
+  document.getElementById("buscaPedido").addEventListener("input", renderizarPedidos);
+
+  document.getElementById("btnSalvarPedido").addEventListener("click", function() {
+    var cliente = (document.getElementById("pedCliente").value || "").trim();
+    var telefone = (document.getElementById("pedTelefone").value || "").trim();
+    var sabor = document.getElementById("pedSabor").value;
+    var peso = parseFloat(document.getElementById("pedPeso").value) || 1;
+    var valor = parseFloat(document.getElementById("pedValor").value) || 0;
+    var data = document.getElementById("pedData").value;
+    var hora = document.getElementById("pedHora").value || "15:00";
+    var obs = (document.getElementById("pedObs").value || "").trim();
+
+    if (!cliente || !data) {
+      toast("Preencha o nome do cliente e a data!");
+      return;
+    }
+    appState.pedidos.unshift({
+      id: Date.now(),
+      cliente: cliente, telefone: telefone, sabor: sabor,
+      peso: peso, valor: valor, data: data, hora: hora, obs: obs,
+      status: "aberto"
+    });
+    document.getElementById("pedCliente").value = "";
+    document.getElementById("pedTelefone").value = "";
+    document.getElementById("pedObs").value = "";
+    salvarLocal();
+    enviarParaNuvem();
+    renderizarTudo();
+    toast("Pedido salvo com sucesso!");
+    mudarAba("pedidos");
+  });
+
+  document.getElementById("btnSalvarSabor").addEventListener("click", function() {
+    var nome = (document.getElementById("novoSaborNome").value || "").trim();
+    var preco = parseFloat(document.getElementById("novoSaborPreco").value);
+    if (!nome || isNaN(preco) || preco <= 0) {
+      toast("Informe o nome e um preço válido.");
+      return;
+    }
+    var idx = -1;
+    for (var i = 0; i < appState.sabores.length; i++) {
+      if (appState.sabores[i].nome.toLowerCase() === nome.toLowerCase()) { idx = i; break; }
+    }
+    if (idx >= 0) {
+      appState.sabores[idx].nome = nome;
+      appState.sabores[idx].preco = preco;
+    } else {
+      appState.sabores.push({ nome: nome, preco: preco });
+    }
+    document.getElementById("novoSaborNome").value = "";
+    document.getElementById("novoSaborPreco").value = "";
+    salvarLocal();
+    enviarParaNuvem();
+    renderizarSabores();
+    toast("Sabor salvo!");
+  });
+
+  function enviarIA() {
+    var inp = document.getElementById("chatInput");
+    var txt = (inp.value || "").trim();
+    if (!txt) return;
+    var box = document.getElementById("chatBox");
+    box.innerHTML += '<div class="msg user">' + txt + '</div>';
+    inp.value = "";
+
+    var q = txt.toLowerCase();
+    var abertos = appState.pedidos.filter(function(p) { return p.status === "aberto"; });
+    var totalFat = appState.pedidos.reduce(function(s, p) { return s + (Number(p.valor) || 0); }, 0);
+    var resp = "";
+
+    if (q.indexOf("faturamento") !== -1 || q.indexOf("ganhei") !== -1 || q.indexOf("valor") !== -1 || q.indexOf("total") !== -1) {
+      resp = "Você tem " + appState.pedidos.length + " pedido(s), somando R$ " + totalFat.toFixed(2).replace(".", ",") + "!";
+    } else if (q.indexOf("aberto") !== -1 || q.indexOf("pendente") !== -1 || q.indexOf("entrega") !== -1) {
+      resp = abertos.length === 0
+        ? "Nenhum pedido em aberto no momento!"
+        : "Você tem " + abertos.length + " pedido(s) em aberto. O próximo é de " + abertos[0].cliente + " (" + abertos[0].sabor + ").";
+    } else if (q.indexOf("mensagem") !== -1 || q.indexOf("whatsapp") !== -1 || q.indexOf("cliente") !== -1) {
+      resp = 'Sugestão: "Olá! Passando para confirmar sua encomenda na JM Cakes. Já está tudo anotado com muito carinho! 🎂✨"';
+    } else {
+      resp = "Temos " + appState.sabores.length + " sabores cadastrados (a partir de R$ 80,00/kg) e " + abertos.length + " encomenda(s) em aberto.";
+    }
+    setTimeout(function() {
+      box.innerHTML += '<div class="msg bot">' + resp + '</div>';
+      box.scrollTop = box.scrollHeight;
+    }, 200);
+  }
+
+  document.getElementById("btnEnviarIA").addEventListener("click", enviarIA);
+  document.getElementById("chatInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") enviarIA();
+  });
+
+  // Inicialização
+  var hoje = new Date();
+  document.getElementById("dataHoje").textContent = hoje.toLocaleDateString("pt-BR", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+  document.getElementById("pedData").value = hoje.toISOString().slice(0, 10);
+
+  carregarLocal();
+  if (appState.auth && appState.auth.user && appState.auth.pass) {
+    try {
+      if (sessionStorage.getItem("jmcakes_unlocked") !== "1") {
+        document.getElementById("lockScreen").classList.add("active");
+      }
+    } catch (e) {
+      document.getElementById("lockScreen").classList.add("active");
+    }
+  }
+  renderizarTudo();
+  atualizarBannerSenha();
+
+  sincronizarAgora(false);
+  setInterval(function() { sincronizarAgora(false); }, 10000);
+});
+</script>
+</body>
+</html>
